@@ -70,10 +70,10 @@ public sealed class GlobalExceptionMiddleware(RequestDelegate next, ILogger<Glob
         // ---------------------------------------------------------------------------
         var (status, title, detail) = ex switch
         {
-            ShortUrlNotFoundException e => (StatusCodes.Status404NotFound,    "Not Found", e.Message),
-            ShortUrlExpiredException e  => (StatusCodes.Status410Gone,        "Gone",      e.Message),
-            AliasConflictException e    => (StatusCodes.Status409Conflict,    "Conflict",  e.Message),
-            _                          => (StatusCodes.Status500InternalServerError, "Internal Server Error", "An unexpected error occurred.")
+            ShortUrlNotFoundException e => (StatusCodes.Status404NotFound, "Not Found", e.Message),
+            ShortUrlExpiredException e => (StatusCodes.Status410Gone, "Gone", e.Message),
+            AliasConflictException e => (StatusCodes.Status409Conflict, "Conflict", e.Message),
+            _ => (StatusCodes.Status500InternalServerError, "Internal Server Error", "An unexpected error occurred.")
         };
 
         // Only log 500s — domain exceptions (404, 409, 410) are expected business
@@ -88,7 +88,7 @@ public sealed class GlobalExceptionMiddleware(RequestDelegate next, ILogger<Glob
         var problem = new ProblemDetails
         {
             Status = status,
-            Title  = title,
+            Title = title,
             Detail = detail
         };
 
