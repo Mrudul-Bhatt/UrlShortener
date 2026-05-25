@@ -1,0 +1,44 @@
+# Build output
+bin/
+obj/
+
+# .NET user-specific files
+*.user
+*.suo
+.vs/
+
+# NuGet
+*.nupkg
+*.snupkg
+project.lock.json
+packages/
+
+# Rider / JetBrains
+.idea/
+*.DotSettings.user
+
+# VS Code
+.vscode/
+
+# macOS
+.DS_Store
+
+# Environment / secrets — never commit these
+appsettings.*.json
+!appsettings.json
+!appsettings.Development.json
+*.env
+.env*
+
+# Docker volumes (if mounted locally)
+docker/volumes/
+
+# Test results
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+
+# Logs
+*.log
+logs/

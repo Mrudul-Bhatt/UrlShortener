@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>URL Shortener</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f5f5f5;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+      padding: 2rem;
+      width: 100%;
+      max-width: 560px;
+    }
+
+    h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 0.25rem; }
+    .subtitle { color: #666; font-size: 0.9rem; margin-bottom: 1.5rem; }
+
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.3rem; color: #333; }
+
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid #ddd;
+      border-radius: 7px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus { border-color: #4f46e5; }
+
+    .row { display: flex; gap: 0.75rem; margin-top: 0.75rem; }
+    .row > div { flex: 1; }
+
+    button {
+      width: 100%;
+      margin-top: 1rem;
+      padding: 0.65rem;
+      background: #4f46e5;
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button:hover { background: #4338ca; }
+    button:disabled { background: #a5b4fc; cursor: not-allowed; }
+
+    .result {
+      margin-top: 1.25rem;
+      padding: 1rem;
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 8px;
+      display: none;
+    }
+    .result-label { font-size: 0.8rem; color: #166534; font-weight: 600; margin-bottom: 0.4rem; }
+    .result-row { display: flex; align-items: center; gap: 0.5rem; }
+    .result-url {
+      flex: 1;
+      font-size: 0.95rem;
+      color: #15803d;
+      font-weight: 600;
+      word-break: break-all;
+      text-decoration: none;
+    }
+    .result-url:hover { text-decoration: underline; }
+    .copy-btn {
+      width: auto;
+      margin: 0;
+      padding: 0.3rem 0.7rem;
+      font-size: 0.8rem;
+      background: #16a34a;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .copy-btn:hover { background: #15803d; }
+
+    .error {
+      margin-top: 1.25rem;
+      padding: 0.75rem 1rem;
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      border-radius: 8px;
+      color: #dc2626;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .api-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+    }
+    .api-row label { margin: 0; white-space: nowrap; }
+    .api-row input { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>URL Shortener</h1>
+    <p class="subtitle">Shorten any URL instantly</p>
+
+    <div class="api-row">
+      <label for="apiBase">API:</label>
+      <input type="text" id="apiBase" value="http://localhost:8080" />
+    </div>
+
+    <div>
+      <label for="url">Long URL</label>
+      <input type="text" id="url" placeholder="https://example.com/very/long/path" />
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="alias">Custom alias <span style="font-weight:400;color:#888">(optional)</span></label>
+        <input type="text" id="alias" placeholder="my-brand" maxlength="20" />
+      </div>
+      <div>
+        <label for="ttl">Expires in days <span style="font-weight:400;color:#888">(optional)</span></label>
+        <input type="number" id="ttl" placeholder="30" min="1" max="3650" />
+      </div>
+    </div>
+
+    <button id="shortenBtn" onclick="shorten()">Shorten</button>
+
+    <div class="result" id="result">
+      <div class="result-label">Your short URL</div>
+      <div class="result-row">
+        <a class="result-url" id="shortUrl" href="#" target="_blank"></a>
+        <button class="copy-btn" onclick="copy()">Copy</button>
+      </div>
+    </div>
+
+    <div class="error" id="error"></div>
+  </div>
+
+  <script>
+    async function shorten() {
+      const base = document.getElementById('apiBase').value.trim().replace(/\/$/, '');
+      const url  = document.getElementById('url').value.trim();
+      const alias = document.getElementById('alias').value.trim() || undefined;
+      const ttlRaw = document.getElementById('ttl').value.trim();
+      const ttlDays = ttlRaw ? parseInt(ttlRaw, 10) : undefined;
+
+      hide('result'); hide('error');
+
+      if (!url) { showError('Please enter a URL.'); return; }
+
+      const btn = document.getElementById('shortenBtn');
+      btn.disabled = true;
+      btn.textContent = 'Shortening…';
+
+      try {
+        const body = { url };
+        if (alias)   body.alias   = alias;
+        if (ttlDays) body.ttlDays = ttlDays;
+
+        const res = await fetch(`${base}/shorten`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          const el = document.getElementById('shortUrl');
+          el.textContent = data.shortUrl;
+          el.href = data.shortUrl;
+          show('result');
+        } else {
+          const msg = data.detail
+            || (data.errors ? Object.values(data.errors).flat().join(' ') : null)
+            || data.title
+            || `Error ${res.status}`;
+          showError(msg);
+        }
+      } catch (e) {
+        showError('Could not reach the API. Is the server running?');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Shorten';
+      }
+    }
+
+    async function copy() {
+      const url = document.getElementById('shortUrl').textContent;
+      await navigator.clipboard.writeText(url);
+      const btn = document.querySelector('.copy-btn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy', 1500);
+    }
+
+    function show(id) { document.getElementById(id).style.display = 'block'; }
+    function hide(id) { document.getElementById(id).style.display = 'none'; }
+    function showError(msg) {
+      const el = document.getElementById('error');
+      el.textContent = msg;
+      show('error');
+    }
+
+    document.getElementById('url').addEventListener('keydown', e => {
+      if (e.key === 'Enter') shorten();
+    });
+  </script>
+</body>
+</html>
